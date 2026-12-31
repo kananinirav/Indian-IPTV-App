@@ -141,68 +141,69 @@ class _Home extends State<Home> with SingleTickerProviderStateMixin {
   }
 
   Widget sampleVideoGrid() {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          GridView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 5,
-            ),
-            children: filteredChannels
-                .map((channel) => InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(
-                            builder: (context) => Player(
-                              url: channel.streamUrl,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(1.0),
-                        child: Column(
-                          children: [
-                            Image.network(
-                              channel.logoUrl,
-                              height: 150,
-                              width: 150,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Image.asset(
-                                  'assets/images/tv-icon.png',
-                                  width: 150,
-                                  height: 150,
-                                  fit: BoxFit.contain,
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 8.0),
-                            Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  channel.name,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ))
-                .toList(),
-          ),
-        ],
+    // Built lazily: building every channel at once makes low-memory TVs stop responding.
+    return GridView.builder(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 5,
       ),
+      itemCount: filteredChannels.length,
+      itemBuilder: (context, index) {
+        final channel = filteredChannels[index];
+        return InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              CupertinoPageRoute(
+                builder: (context) => Player(
+                  url: channel.streamUrl,
+                ),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(1.0),
+            child: Column(
+              children: [
+                _channelLogo(channel.logoUrl),
+                const SizedBox(height: 8.0),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      channel.name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _channelLogo(String logoUrl) {
+    final placeholder = Image.asset(
+      channelsProvider.getDefaultLogoUrl(),
+      width: 150,
+      height: 150,
+      fit: BoxFit.contain,
+    );
+    // Channels without a logo carry the placeholder's asset path, not a URL.
+    if (!channelsProvider.isValidUrl(logoUrl)) return placeholder;
+
+    return Image.network(
+      logoUrl,
+      height: 150,
+      width: 150,
+      errorBuilder: (context, error, stackTrace) => placeholder,
     );
   }
 }
